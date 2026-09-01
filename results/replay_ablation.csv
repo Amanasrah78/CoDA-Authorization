@@ -1,0 +1,3 @@
+mode,first_use_accepted,second_use_accepted
+normal_nonce_consumption,True,False
+nonce_consumption_disabled,True,True
