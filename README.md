@@ -4,6 +4,19 @@ Reference implementation of **CoDA: Bounded Chain-of-Delegation Authorization fo
 
 CoDA provides bounded delegated authorization for cross-domain Industrial Digital Twin (IDT) agents. Delegated authority is represented as an explicit Chain of Delegation (CoD), validated before a relying domain issues a short-lived runtime capability.
 
+## Artifact Scope
+
+This repository provides a reconstructed reference implementation of the
+CoDA authorization framework for inspection and reproducibility of the
+authorization logic. It is not a byte-for-byte copy of every prototype
+configuration used to obtain the latency measurements reported in the paper.
+
+The repository implements the core CoDA mechanisms, including delegated
+credential validation, chain continuity and attenuation checks, local policy
+evaluation, capability issuance and verification, and revocation handling.
+Performance results reported in the paper correspond to the evaluation
+configurations described explicitly in the manuscript.
+
 ## Research Artifact Status
 
 > **Important:** The original prototype source used to produce the manuscript's reported measurements was not available when this repository was assembled.
