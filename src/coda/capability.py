@@ -4,7 +4,7 @@ import secrets
 import time
 import uuid
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric.ed25519 import (
@@ -78,6 +78,11 @@ class CapabilityService:
             str,
             Tuple[str, ...],
         ] = {}
+        
+        # Nonces of successfully used capabilities.
+        # A nonce is consumed only after all capability validation
+        # checks have succeeded.
+        self._consumed_nonces: Set[str] = set()
 
     def issue(
         self,
@@ -258,8 +263,14 @@ class CapabilityService:
                     "capability subject mismatch"
                 )
 
+        nonce = claims.get("nonce")
+        if not isinstance(nonce, str) or not nonce:
+            raise CapabilityValidationError(
+                "invalid capability nonce"
+            )
+
         if expected_nonce is not None:
-            if claims.get("nonce") != expected_nonce:
+            if nonce != expected_nonce:
                 raise CapabilityValidationError(
                     "capability nonce mismatch"
                 )
@@ -303,6 +314,18 @@ class CapabilityService:
                     "capability invalidated by "
                     f"revoked delegation {delegation_id}"
                 )
+
+        # -----------------------------------------------------
+        # Replay protection:
+        #
+        # Fresh(nonce)
+        # -----------------------------------------------------
+        if nonce in self._consumed_nonces:
+            raise CapabilityValidationError(
+                "capability replay detected: nonce already consumed"
+            )
+
+        self._consumed_nonces.add(nonce)
 
         return claims
 

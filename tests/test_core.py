@@ -126,6 +126,39 @@ def make_validator(registry, revocations, max_depth=3):
         trusted_root_issuers={DAM_A},
     )
 
+def test_valid_one_hop_cod_is_accepted(environment):
+    identities, registry, revocations = environment
+    chain = build_valid_chain(identities)[:1]
+
+    result = make_validator(
+        registry,
+        revocations,
+    ).validate(chain, NOW)
+
+    assert result.accepted
+    assert result.errors == []
+    assert result.effective_scope == [
+        "diagnostics:execute",
+        "diagnostics:read",
+        "maintenance:request",
+    ]
+
+
+def test_valid_two_hop_cod_is_accepted(environment):
+    identities, registry, revocations = environment
+    chain = build_valid_chain(identities)[:2]
+
+    result = make_validator(
+        registry,
+        revocations,
+    ).validate(chain, NOW)
+
+    assert result.accepted
+    assert result.errors == []
+    assert result.effective_scope == [
+        "diagnostics:execute",
+        "diagnostics:read",
+    ]
 
 def test_valid_three_hop_cod_is_accepted(environment):
     identities, registry, revocations = environment
@@ -204,6 +237,29 @@ def test_broken_continuity_is_rejected(environment):
         for error in result.errors
     )
 
+def test_reordered_delegation_chain_is_rejected(environment):
+    identities, registry, revocations = environment
+    chain = build_valid_chain(identities)
+
+    # Reorder otherwise valid, correctly signed credentials.
+    # Original: d1 -> d2 -> d3
+    # Attack:   d1 -> d3 -> d2
+    reordered_chain = [
+        chain[0],
+        chain[2],
+        chain[1],
+    ]
+
+    result = make_validator(
+        registry,
+        revocations,
+    ).validate(reordered_chain, NOW)
+
+    assert not result.accepted
+    assert any(
+        "delegation continuity violated" in error
+        for error in result.errors
+    )
 
 def test_invalid_signature_is_rejected(environment):
     identities, registry, revocations = environment
@@ -599,5 +655,101 @@ def test_revocation_invalidates_derived_capability(environment):
     ):
         service.verify(
             capability.token,
+            now=NOW + 2,
+        )
+def test_upstream_revocation_invalidates_multiple_derived_capabilities(
+    environment,
+):
+    identities, registry, revocations = environment
+    chain = build_valid_chain(identities)
+
+    result = make_validator(
+        registry,
+        revocations,
+    ).validate(chain, NOW)
+
+    assert result.accepted
+
+    service = CapabilityService(
+        issuer_did=DAM_B,
+        private_key=identities[DAM_B][0],
+        public_key=identities[DAM_B][1],
+        revocations=revocations,
+    )
+
+    capabilities = [
+        service.issue(
+            subject_did=VENDOR_AGENT,
+            chain=chain,
+            effective_scope=result.effective_scope,
+            now=NOW,
+        )
+        for _ in range(3)
+    ]
+
+    revocations.revoke(
+        "dc-001",
+        NOW + 1,
+        "upstream authority withdrawn",
+    )
+
+    for capability in capabilities:
+        with pytest.raises(
+            CapabilityValidationError,
+            match="revoked delegation",
+        ):
+            service.verify(
+                capability.token,
+                expected_subject=VENDOR_AGENT,
+                expected_nonce=capability.nonce,
+                now=NOW + 2,
+            )
+
+def test_replayed_capability_is_rejected(environment):
+    identities, registry, revocations = environment
+    chain = build_valid_chain(identities)
+
+    result = make_validator(
+        registry,
+        revocations,
+    ).validate(chain, NOW)
+
+    assert result.accepted
+
+    service = CapabilityService(
+        issuer_did=DAM_B,
+        private_key=identities[DAM_B][0],
+        public_key=identities[DAM_B][1],
+        revocations=revocations,
+    )
+
+    capability = service.issue(
+        subject_did=VENDOR_AGENT,
+        chain=chain,
+        effective_scope=result.effective_scope,
+        now=NOW,
+    )
+
+    # First presentation succeeds and consumes the nonce.
+    claims = service.verify(
+        capability.token,
+        required_scope=["diagnostics:read"],
+        expected_subject=VENDOR_AGENT,
+        expected_nonce=capability.nonce,
+        now=NOW + 1,
+    )
+
+    assert claims["nonce"] == capability.nonce
+
+    # Reuse of the same capability must be rejected.
+    with pytest.raises(
+        CapabilityValidationError,
+        match="replay",
+    ):
+        service.verify(
+            capability.token,
+            required_scope=["diagnostics:read"],
+            expected_subject=VENDOR_AGENT,
+            expected_nonce=capability.nonce,
             now=NOW + 2,
         )
