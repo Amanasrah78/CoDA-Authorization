@@ -78,7 +78,7 @@ class CapabilityService:
             str,
             Tuple[str, ...],
         ] = {}
-        
+
         # Nonces of successfully used capabilities.
         # A nonce is consumed only after all capability validation
         # checks have succeeded.
