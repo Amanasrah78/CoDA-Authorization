@@ -112,6 +112,7 @@ experiments/
     revocation_scalability.py
     replay_ablation.py
     benchmark_common.py
+    concurrent_authorization.py
 
 results/
     authorization_latency.csv
@@ -120,6 +121,10 @@ results/
     same_stack_baseline.csv
     revocation_scalability.csv
     replay_ablation.csv
+    concurrent_authorization.csv
+    concurrent_authorization_trials.csv
+    concurrent_authorization_highload_confirm.csv
+    concurrent_authorization_highload_confirm_trials.csv
 
 tests/
     Core, authorization, REST, OPA, and integration tests
@@ -372,6 +377,19 @@ nonce_consumption_disabled:
 ```
 
 The nonce-disabled variant exists **only as a security ablation**. It deliberately weakens replay protection and must not be used as a production configuration.
+
+### Concurrent Authorization and Resource Utilization
+
+This benchmark evaluates the three-hop online authorization path under
+simultaneous request loads. It uses OPA policy evaluation with persistent
+pooled HTTP connections and excludes ledger anchoring from the measured
+authorization path.
+
+Install the benchmark dependency:
+
+```bash
+python -m pip install -e ".[test,benchmark]"
+```
 
 ## Ledger Note
 
