@@ -1,14 +1,14 @@
 cff-version: 1.2.0
 message: "If you use this software or research artifact, please cite it using the metadata below."
 
-title: "CoDA Authorization: Bounded Chain-of-Delegation Authorization for Cross-Domain Industrial Digital Twin Agents"
-
+title: "CoDA: Bounded Chain-of-Delegation Authorization for Cross-Domain Industrial Digital Twin Agents"
 type: software
-version: 0.1.0
+version: "0.1.0"
 
 authors:
   - family-names: "Manasrah"
     given-names: "Ahmed"
+
 
 repository-code: "https://github.com/Amanasrah78/CoDA-Authorization"
 
@@ -32,4 +32,3 @@ keywords:
   - capability-based access control
   - Open Policy Agent
   - zero trust
-
