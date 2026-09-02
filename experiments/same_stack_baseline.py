@@ -302,6 +302,7 @@ def main():
                 "max_ms",
                 "ci95_ms",
             ],
+            lineterminator="\n",
         )
         writer.writeheader()
         writer.writerows(rows)

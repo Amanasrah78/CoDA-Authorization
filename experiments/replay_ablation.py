@@ -192,6 +192,7 @@ def main():
                 "first_use_accepted",
                 "second_use_accepted",
             ],
+            lineterminator="\n",
         )
         writer.writeheader()
         writer.writerows(rows)

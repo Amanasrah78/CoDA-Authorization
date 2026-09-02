@@ -286,6 +286,7 @@ def main():
                 "total_rejected",
                 "authorization_leakage",
             ],
+            lineterminator="\n",
         )
         writer.writeheader()
         writer.writerows(rows)
