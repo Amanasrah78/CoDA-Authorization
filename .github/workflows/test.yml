@@ -14,7 +14,9 @@ permissions:
 jobs:
   unit-tests:
     name: Python ${{ matrix.python-version }}
-    runs-on: ubuntu-latest
+    # Python 3.9 is not available on the Ubuntu 26.04 image currently selected
+    # by ubuntu-latest. Pin the runner while Python 3.9 remains supported here.
+    runs-on: ubuntu-24.04
 
     strategy:
       fail-fast: false
@@ -45,7 +47,7 @@ jobs:
 
   opa-integration:
     name: Live OPA integration
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
