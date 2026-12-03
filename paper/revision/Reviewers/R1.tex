@@ -1,0 +1,180 @@
+% Reviewer 1
+
+\reviewer
+
+% ---------------------------------------------------------
+% Comment 1
+% ---------------------------------------------------------
+
+\begin{revcomment}
+	1- The experimental findings in the abstract are too general. Please include quantitative results for key performance metrics.
+\end{revcomment}
+
+\begin{revresponse}[Addressed]
+	\PIC{ahmed}
+	\begin{changes}
+		\begin{enumerate}
+			\item We revised the \emph{Abstract} to include representative quantitative results from the distributed authorization and post-issuance revocation experiments.
+
+			\item The distributed authorization measurements reported in the Abstract are presented in Section~\ref{sec:performance}, subsection \emph{Distributed Multi-Node Evaluation}, Table~\ref{tab:distributed_eval}.
+
+			\item The post-issuance revocation result reported in the Abstract is presented in Section~\ref{sec:performance}, subsection \emph{Post-Issuance Revocation}, Table~\ref{tab:revocation}.
+		\end{enumerate}
+	\end{changes}
+
+	Thank you for this suggestion. We agree that the original Abstract described the experimental findings too generally. We therefore revised the \emph{Abstract} to report representative quantitative results from the revised evaluation.
+
+	Specifically, the Abstract now reports a median \coda authorization latency of 7.559~ms without added network impairment and 694.913~ms under the most adverse tested network profile of 80~ms one-way inter-domain delay and 1\% packet loss. These measurements are reported in Section~\ref{sec:performance}, subsection \emph{Distributed Multi-Node Evaluation}, Table~\ref{tab:distributed_eval}.
+
+	The Abstract also reports that revoking an upstream delegation invalidated all 1000 dependent capabilities with zero post-revocation leakage in a median of 48.040~ms. This result is reported in Section~\ref{sec:performance}, subsection \emph{Post-Issuance Revocation}, Table~\ref{tab:revocation}.
+
+	These additions provide quantitative evidence for the principal performance and revocation results directly in the Abstract while leaving the corresponding experimental conditions and comparative results in the evaluation section.
+\end{revresponse}
+
+
+% ---------------------------------------------------------
+% Comment 2
+% ---------------------------------------------------------
+
+\begin{revcomment}
+	2- The novelty is unclear. Please compare CoDA with UCAN and ZCAP-LD and clarify its additional technical contributions.
+\end{revcomment}
+
+\begin{revresponse}[Addressed]
+	\PIC{ahmed}
+	\begin{changes}
+		\begin{enumerate}
+			\item In the \emph{Introduction}, we revised the contribution statement to clarify that \coda's contribution is not multi-hop delegation itself, but the integration of explicit delegation-depth bounds, complete-path validation, inherited operational constraints, relying-domain policy evaluation, runtime capability realization, and ancestry-dependent invalidation.
+
+			\item In Section~\ref{sec:background}, subsection \emph{Delegated Authorization}, we expanded the discussion of UCAN and ZCAP-LD and explicitly clarified that both already support chained delegation and authority attenuation.
+
+			\item In Section~\ref{sec:performance}, subsection \emph{Comparative Evaluation with Delegated-Authorization Baselines}, Table~\ref{tab:compare} compares \coda with UCAN and ZCAP-LD in terms of delegation model, delegation-depth control, constraint inheritance, relying-domain policy, dependent-capability invalidation, and Industrial-DT integration.
+
+		\item In Section~\ref{sec:performance}, subsection \emph{Functional Validation}, we added a bounded-delegation experiment comparing \coda with the UCAN-style and ZCAP-LD-style profiles.
+
+			\item In Section~\ref{sec:performance}, subsection \emph{Post-Issuance Revocation}, Table~\ref{tab:revocation} compares native and propagation-overlay behavior for ancestor revocation after dependent capabilities have already been realized.
+		\end{enumerate}
+	\end{changes}
+
+	Thank you for this important comment. We agree that the original manuscript did not distinguish \coda sufficiently clearly from modern delegated-capability mechanisms, particularly UCAN and ZCAP-LD.
+
+	The revised contribution statement in the \emph{Introduction} emphasizes \coda's bounded delegation model, complete-path validation, inherited operational constraints, and ancestry-linked capability realization. Section~\ref{sec:background}, subsection \emph{Delegated Authorization}, then explicitly clarifies that \coda does not claim novelty from chained delegation or authority attenuation, since both are already supported by UCAN and ZCAP-LD.
+
+
+	The additional contribution of \coda is the integration of several authorization semantics into the complete delegation-path validation and realization procedure. These include explicit policy-bounded delegation depth, credential continuity, monotonic authority reduction, inherited contextual and usage constraints, relying-domain policy evaluation, and realization of the accepted authority as a short-lived capability linked to its exact delegation ancestry.
+
+	We also added experimental evidence for two of these distinctions in Section~\ref{sec:performance}. In subsection \emph{Functional Validation}, the bounded-delegation experiment uses root depth budgets $k\in\{1,2,3,4\}$. \coda rejected all 1200 tested over-depth chains while accepting all within-bound chains. The evaluated UCAN-style and ZCAP-LD-style profiles accepted the over-depth cases because those profiles did not include an equivalent explicit depth budget.
+
+
+
+	In subsection \emph{Post-Issuance Revocation}, Table~\ref{tab:revocation} evaluates ancestor revocation after capability realization. \coda invalidated all dependent capabilities through a fan-out of 1000 with zero post-revocation leakage. The evaluated native UCAN-style and ZCAP-LD-style profiles did not propagate ancestor revocation to already realized capabilities. However, when an explicit propagation overlay using the same chain-linked accountability mechanism was added, both baseline profiles also achieved zero leakage.
+
+	We therefore interpret the distinction conservatively. We do not claim that UCAN or ZCAP-LD are inherently unable to enforce depth limits or cascading invalidation. Rather, \coda integrates these properties directly into its authorization and capability-realization pipeline.
+\end{revresponse}
+
+
+% ---------------------------------------------------------
+% Comment 3
+% ---------------------------------------------------------
+
+\begin{revcomment}
+	3- The specific characteristics of industrial digital twins are insufficiently reflected. Please explain how equipment states and industrial operations affect the authorization rules.
+\end{revcomment}
+
+\begin{revresponse}[Addressed]
+	\PIC{ahmed}
+	\begin{changes}
+		\begin{enumerate}
+			\item In Section~\ref{sec:systemmodel}, subsection \emph{Illustrative Cross-Domain Scenario}, we added a concrete maintenance example for \texttt{compressor\_7}, in which authorization depends on maintenance mode, equipment temperature, and production state.
+
+			\item In Section~\ref{sec:coda}, subsection \emph{Phase 1: Request Initiation}, we extended the request model with the contextual attribute set $\chi$, which carries current Digital Twin and operational state.
+
+			\item In Section~\ref{sec:coda}, subsection \emph{Phase 3: Delegation Credential Issuance}, we clarified how operational constraints are represented through $C_i$ and $U_i$, and showed that downstream delegations may tighten but not relax inherited constraints.
+
+			\item In Section~\ref{sec:coda}, the authorization procedure now evaluates the current Digital Twin state against inherited contextual constraints through Eq.~\eqref{eq:context_satisfaction}, and incorporates this predicate directly into the authorization decision in Eq.~\eqref{eq:authz}.
+		\end{enumerate}
+	\end{changes}
+
+	Thank you for this comment. We agree that the original manuscript did not make the relationship between Industrial Digital Twin state and the authorization decision sufficiently explicit.
+
+	We first added a concrete operational example in Section~\ref{sec:systemmodel}, subsection \emph{Illustrative Cross-Domain Scenario}. In this example, Factory~A authorizes \texttt{TwinAgent} to invoke \texttt{runDiagnostics} on \texttt{compressor\_7} only while the asset is in maintenance mode, its temperature remains below $85^\circ$C, and the production state is not critical. These conditions are represented as contextual authorization constraints.
+
+	The request representation in Section~\ref{sec:coda}, subsection \emph{Phase 1: Request Initiation}, was also extended to
+	\[
+	Req=(A_{req},R_j,a,r,t,\chi),
+	\]
+	where $\chi$ contains current operational attributes obtained from the Digital Twin or associated monitoring services, such as equipment temperature, maintenance status, operating mode, and production state.
+
+	Constraint inheritance is described in Section~\ref{sec:coda}, subsection \emph{Phase 3: Delegation Credential Issuance}. A downstream delegation may, for example, tighten the permitted temperature threshold from $85^\circ$C to $80^\circ$C, but it may not increase the threshold or permit execution during a production-critical state. Such a relaxation violates the inherited constraint relation and is rejected during \cod validation.
+
+	Finally, runtime enforcement is made explicit through Eq.~\eqref{eq:context_satisfaction},
+	\[
+	ContextOK(Req,\cod)=
+	\bigwedge_{i=1}^{n}\mathrm{Satisfies}(\chi,C_i),
+	\]
+	which is incorporated directly into the final authorization predicate in Eq.~\eqref{eq:authz}. Consequently, a delegation may remain cryptographically and structurally valid while the request is still denied because the current Digital Twin state no longer satisfies the operational conditions under which the authority was delegated.
+\end{revresponse}
+
+
+% ---------------------------------------------------------
+% Comment 4
+% ---------------------------------------------------------
+
+\begin{revcomment}
+	4- The baselines used in the experimental evaluation are too simple. The authors should include representative delegated authorization methods for a more meaningful comparison.
+\end{revcomment}
+
+\begin{revresponse}[Addressed]
+	\PIC{ahmed}
+\begin{changes}
+	\begin{enumerate}
+		\item In Section~\ref{sec:performance}, subsection \emph{Experimental Setup}, we added controlled UCAN-style and ZCAP-LD-style delegated-authorization baselines in addition to the flat signed-capability lower bound and clarified the common workload and timing boundaries.
+
+		\item In subsection \emph{Functional Validation}, we evaluated the three delegated mechanisms under the same behavioral tests and added an explicit delegation-depth experiment.
+
+		\item In subsection \emph{Post-Issuance Revocation}, Table~\ref{tab:revocation} compares native and propagation-overlay behavior after ancestor revocation.
+
+		\item In subsection \emph{Comparative Evaluation with Delegated-Authorization Baselines}, Table~\ref{tab:baseline_perf} reports mechanism-level authorization latency for the flat, UCAN-style, ZCAP-LD-style, and \coda implementations.
+	\end{enumerate}
+\end{changes}
+
+	Thank you for this suggestion. We agree that the original flat authorization baseline was not sufficient for evaluating a delegated-authorization mechanism. We therefore added controlled UCAN-style chained-delegation and ZCAP-LD-style linked-capability baselines. The baseline construction and common experimental conditions are described in subsection \emph{V.A Experimental Setup}. These are controlled implementations of the delegation properties required for the comparison rather than measurements of the official UCAN or ZCAP-LD software stacks.
+
+	To ensure that the performance comparison was not obtained by weakening the authorization behavior of the baselines, subsection \emph{V.B Functional Validation}, Table~III, compares the mechanisms under valid delegation, scope amplification, parent-link substitution, revoked delegation, invalid operational context, and expiration. We also added a bounded-delegation experiment in the same subsection. Using root depth budgets $k\in\{1,2,3,4\}$, \coda rejected all 1200 tested over-depth chains while accepting all within-bound chains. The evaluated native UCAN-style and ZCAP-LD-style profiles accepted the over-depth cases because those profiles did not include an equivalent explicit depth budget.
+
+	Post-issuance revocation is evaluated separately in subsection \emph{Post-Issuance Revocation}, with the results reported in Table~\ref{tab:revocation}. At a fan-out of 1000 capabilities, \coda invalidated all dependent capabilities with zero leakage in a median of 48.040~ms. In the evaluated native UCAN-style and ZCAP-LD-style profiles, previously realized capabilities remained valid after ancestor revocation. When an explicit propagation overlay was added, however, both baselines also invalidated all 1000 dependent capabilities with zero leakage.
+
+	The mechanism-level performance comparison is reported in subsection \emph{Comparative Evaluation with Delegated-Authorization Baselines}, Table~\ref{tab:baseline_perf}. Under the same two-hop workload, mean internal authorization latency was 0.1308~ms for UCAN-style delegation, 0.1262~ms for ZCAP-LD-style delegation, and 0.1659~ms for \coda. The additional complete-path validation performed by \coda therefore added approximately 0.035--0.040~ms relative to the delegated baselines.
+
+	These additions provide a broader comparison against representative delegated-authorization mechanisms while keeping the interpretation conservative. In particular, we do not claim that UCAN or ZCAP-LD are inherently unable to enforce depth limits or cascading revocation; rather, \coda integrates these properties directly into its authorization and capability-realization pipeline.
+\end{revresponse}
+
+
+% ---------------------------------------------------------
+% Comment 5
+% ---------------------------------------------------------
+
+\begin{revcomment}
+	5- he experiments are limited to containers on a single machine. Please add tests across multiple machines and under different network delays.
+\end{revcomment}
+\begin{revresponse}[Addressed]
+	\PIC{ahmed}
+	\begin{changes}
+		\begin{enumerate}
+			\item We extended the original single-host container evaluation with a distributed four-VM testbed representing the Plant, Vendor, Security, and Gateway functions.
+
+			\item We evaluated \coda, UCAN-style, and ZCAP-LD-style authorization under controlled inter-domain delay and packet-loss profiles.
+
+			\item Table~\ref{tab:distributed_eval} reports median authorization latency under five network profiles, ranging from no added impairment to 80~ms one-way delay with 1\% packet loss.
+
+			\item We clarified that the evaluation is a controlled multi-VM testbed rather than a geographically distributed production industrial network.
+		\end{enumerate}
+	\end{changes}
+
+
+	We thank the reviewer for this suggestion. We agree that the original same-host container evaluation did not capture the communication effects that arise when authorization components are distributed across administrative domains.
+
+	We therefore extended the evaluation using a distributed four-VM testbed representing the Plant, Vendor, Security, and Gateway functions. The Gateway VM routes the isolated domain networks and applies controlled inter-domain delay and packet-loss profiles. We evaluated \coda, UCAN-style, and ZCAP-LD-style authorization under five network conditions, from no added impairment to 80~ms one-way delay with 1\% packet loss.
+
+	As reported in Table~\ref{tab:distributed_eval}, median \coda authorization latency increased from 7.559~ms without added impairment to 694.913~ms under the most adverse profile. The three mechanisms exhibited similar latency across profiles, indicating that communication and remote-service interaction dominate the small local processing differences. This remains a controlled multi-VM testbed rather than a geographically distributed industrial deployment.
+\end{revresponse}

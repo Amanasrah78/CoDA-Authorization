@@ -1,0 +1,16 @@
+services:
+  factory-a:
+    build: ../../domain_a_agent
+    container_name: factory-a
+    ports:
+      - "8001:8000"
+    environment:
+      - DOMAIN_NAME=FactoryA
+      - DOMAIN_ROLE=issuing_domain
+      - DAM_DID=did:factoryA:DAMA
+      - AGENT_DID=did:factoryA:TwinAgent
+    volumes:
+      - factory_a_keys:/data/keys
+
+volumes:
+  factory_a_keys:

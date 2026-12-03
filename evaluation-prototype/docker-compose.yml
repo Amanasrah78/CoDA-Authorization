@@ -1,0 +1,102 @@
+services:
+  factory-a:
+    build: ./domain_a_agent
+    container_name: factory-a
+    ports:
+      - "8001:8000"
+    environment:
+      - DOMAIN_NAME=FactoryA
+      - DOMAIN_ROLE=issuing_domain
+      - DAM_DID=did:factoryA:DAMA
+      - AGENT_DID=did:factoryA:TwinAgent
+    volumes:
+      - factory_a_keys:/data/keys
+
+  logistics-c:
+    build: ./domain_c_agent
+    container_name: logistics-c
+    ports:
+      - "8003:8000"
+    environment:
+      - DOMAIN_NAME=LogisticsC
+      - DOMAIN_ROLE=external_domain
+      - DAM_DID=did:logisticsC:DAMC
+      - AGENT_DID=did:logisticsC:LogisticsAgent
+
+  flat-baseline:
+    build:
+      context: ./baselines/flat
+    container_name: flat-baseline
+    ports:
+      - "8100:8100"
+
+  ledger-service:
+    build: ./ledger_service
+    container_name: ledger-service
+    ports:
+      - "9000:9000"
+    volumes:
+      - ledger_data:/data
+
+  vendor-b:
+    build: ./domain_b_agent
+    container_name: vendor-b
+    ports:
+      - "8000:8000"
+    environment:
+      - DOMAIN_NAME=VendorB
+      - DOMAIN_ROLE=relying_domain
+      - DAM_DID=did:vendorB:DAMB
+      - AGENT_DID=did:vendorB:VendorAgent
+      - OPA_URL=http://opa:8181/v1/data/authz/allow
+      - FACTORY_A_URL=http://factory-a:8000
+      - LOGISTICS_C_URL=http://logistics-c:8000
+      - LEDGER_URL=http://ledger-service:9000
+      - FACTORY_A_VERIFY_URL=http://factory-a:8000/verify-user
+      - LOGISTICS_C_VERIFY_URL=http://logistics-c:8000/verify-user
+      - LOGISTICS_C_VC_URL=http://logistics-c:8000/issue-vc
+      - FACTORY_A_DID_URL=http://factory-a:8000/did
+    depends_on:
+      - opa
+      - factory-a
+      - logistics-c
+      - ledger-service
+
+  opa:
+    image: openpolicyagent/opa:latest
+    container_name: opa
+    command:
+      - "run"
+      - "--server"
+      - "--addr=0.0.0.0:8181"
+      - "/policies/policy.rego"
+    volumes:
+      - ./opa:/policies
+    ports:
+      - "8181:8181"
+
+  client:
+    build: ./client
+    container_name: cod-client
+    depends_on:
+      - vendor-b
+    environment:
+      - VENDOR_B_URL=http://vendor-b:8000
+
+
+  ucan-baseline:
+    build:
+      context: ./baselines/ucan
+    container_name: ucan-baseline
+    ports:
+      - "8200:8200"
+
+  zcap-baseline:
+    build:
+      context: ./baselines/zcap
+    container_name: zcap-baseline
+    ports:
+      - "8300:8300"
+volumes:
+  ledger_data:
+  factory_a_keys:

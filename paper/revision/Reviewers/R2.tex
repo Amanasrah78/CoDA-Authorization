@@ -1,0 +1,252 @@
+% Reviewer 2
+
+\reviewer
+
+% ---------------------------------------------------------
+% Comment 1
+% ---------------------------------------------------------
+
+\begin{revcomment}
+	1- The authors present an industrial maintenance scenario, and discuss CoDA's distinction from existing delegation mechanisms. However, the connection between the scenario's operational requirements and the proposed authorization rules remains largely qualitative. The authors should illustrate a concrete maintenance or production constraint and explain how it is represented, inherited, and enforced through CoDA. This would clarify how the industrial setting informs the design and help distinguish CoDA's technical contribution from the established authorization mechanisms it incorporates.
+\end{revcomment}
+
+\begin{revresponse}[Addressed]
+	\PIC{ahmed}
+	\begin{changes}
+		\begin{enumerate}
+			\item In Section~\ref{sec:systemmodel}, subsection \emph{Illustrative Cross-Domain Scenario}, we added a concrete maintenance constraint for \texttt{compressor\_7}, where \texttt{runDiagnostics} is permitted only while the asset is in maintenance mode, its temperature remains below $85^\circ$C, and the production state is not critical.
+
+			\item In Section~\ref{sec:coda}, subsection \emph{Phase 1: Request Initiation}, we extended the request model with $\chi$ to carry the current contextual and operational state of the Digital Twin.
+
+			\item In Section~\ref{sec:coda}, subsection \emph{Phase 3: Delegation Credential Issuance}, we represent operational restrictions through $C_i$, usage restrictions through $U_i$, and temporal restrictions through $T_i$. We also added a worked inheritance example showing that a downstream delegation may tighten the temperature threshold from $85^\circ$C to $80^\circ$C but may not relax an inherited constraint.
+
+			\item In Section~\ref{sec:coda}, Eq.~\eqref{eq:context_satisfaction} evaluates the current Digital Twin state against all inherited contextual constraints, and Eq.~\eqref{eq:authz} incorporates this condition directly into the final authorization decision.
+		\end{enumerate}
+	\end{changes}
+
+	Thank you for this important comment. We agree that the industrial scenario should be connected explicitly to the authorization rules rather than remaining only an illustrative example.
+
+	The representation of the operational constraint is now made explicit in Section~\ref{sec:systemmodel}, subsection \emph{Illustrative Cross-Domain Scenario}. For the \texttt{compressor\_7} maintenance case, Factory~A delegates \texttt{runDiagnostics} authority only while the compressor is in maintenance mode, its temperature remains below $85^\circ$C, and the associated production state is not critical. These conditions are represented through the contextual constraint component $C_i$.
+
+	The current operational state used to evaluate these constraints is represented in Section~\ref{sec:coda}, subsection \emph{Phase 1: Request Initiation}, through
+	\[
+	Req=(A_{req},R_j,a,r,t,\chi),
+	\]
+	where $\chi$ may contain the current operating mode, equipment temperature, maintenance status, production state, and other Digital Twin attributes required by the relying-domain policy.
+
+	Constraint inheritance is specified in Section~\ref{sec:coda}, subsection \emph{Phase 3: Delegation Credential Issuance}. A downstream delegation may preserve or tighten inherited constraints but may not relax them. For example, it may reduce the permitted temperature threshold from $85^\circ$C to $80^\circ$C, but it may not increase the threshold or authorize execution during a production-critical state. Such relaxation violates $C_{i+1}\preceq C_i$ and is rejected during \cod validation.
+
+	Finally, enforcement is made explicit in Eq.~\eqref{eq:context_satisfaction},
+	\[
+	ContextOK(Req,\cod)=
+	\bigwedge_{i=1}^{n}\mathrm{Satisfies}(\chi,C_i),
+	\]
+	and this predicate is incorporated directly into the authorization rule in Eq.~\eqref{eq:authz}. Consequently, even a cryptographically valid and structurally correct delegation is denied when the current Digital Twin state no longer satisfies the operational conditions under which the authority was delegated.
+
+	These revisions establish an explicit progression from industrial operating requirements, to their representation in delegation credentials, to monotonic inheritance across delegation hops, and finally to runtime enforcement in the relying-domain authorization decision.
+\end{revresponse}
+
+
+% ---------------------------------------------------------
+% Comment 2
+% ---------------------------------------------------------
+
+\begin{revcomment}
+	2- In Introduction, the authors describe the evolution of industrial DTs from passive models into agents participating in operational workflows. However, the connection between this evolution and the need for delegated authorization could be developed more clearly. Discussing recent studies on DT updating and task execution, such as adversarial bandit learning assisted online optimization for digital twin placement and update in end-edge-cloud collaboration, and generative AI-aided QoE-aware resource allocations for RlS-assisted digital twin interaction with uncertain evolution, could provide additional application context for this discussion.
+\end{revcomment}
+
+\begin{revresponse}[Addressed]
+	\PIC{ahmed}
+	\begin{changes}
+		\begin{enumerate}
+			\item In the \emph{Introduction}, immediately following the opening discussion of Industrial Digital Twins as operational agents, we added a paragraph connecting distributed DT placement, updating, task execution, offloading, and resource allocation to the need for delegated authorization.
+
+			\item In the same paragraph, we incorporated recent studies on DT placement and updating in end--edge--cloud environments and on resource allocation for DT interaction under uncertain evolution, together with related recent work on DT task execution and edge/cloud deployment.
+
+			\item We explicitly clarified in the \emph{Introduction} that authentication of an IDT agent is insufficient when the agent invokes services or executes operations across an independently administered domain; the relying organization must also verify the provenance, scope, inherited restrictions, and current validity of the authority exercised by that agent.
+
+			\item We connected this distributed operational setting directly to the motivation for \coda as a mechanism for preserving and validating delegated authority across administrative boundaries.
+		\end{enumerate}
+	\end{changes}
+
+	Thank you for this suggestion. We agree that the original Introduction described the increasing operational role of Industrial Digital Twins but did not make sufficiently explicit why this evolution creates a delegated-authorization requirement.
+
+	We therefore expanded the \emph{Introduction}, immediately after its opening discussion of operational IDT agents, to consider recent work in which Digital Twin functionality is distributed across end, edge, and cloud infrastructure. The added discussion covers dynamic DT placement and updating, task execution and offloading, and resource allocation for DT interaction under changing operating conditions, including the recent studies suggested by the reviewer.
+
+	The revised Introduction then connects these developments directly to the authorization problem addressed by \coda. When an IDT agent invokes a service, offloads a task, or initiates an operation using infrastructure controlled by another organization, successful authentication establishes the agent's identity but does not establish that it is authorized to perform that particular action on behalf of its originating domain.
+
+	The relying organization must additionally determine where the exercised authority originated, whether it was validly delegated across the intervening administrative boundaries, whether its scope and operational restrictions were preserved, and whether that authority remains valid at the time of the request. The new paragraph therefore motivates \coda as a mechanism for preserving and verifying the provenance, scope, constraints, and revocation state of delegated authority across distributed IDT workflows.
+\end{revresponse}
+
+
+% ---------------------------------------------------------
+% Comment 3
+% ---------------------------------------------------------
+
+\begin{revcomment}
+	3- Equations (4) and (8) do not explicitly require nonnegative remaining depth or prohibit delegation when the parent's remaining depth is zero. The decrement equation alone permits negative values, while the global depth bound may still hold. Define the admissible domain of $Depth_i$ and the issuance condition for a child credential, including an explicit rejection case for exhausted delegation depth.
+\end{revcomment}
+
+\begin{revresponse}[Addressed]
+	\PIC{ahmed}
+	\begin{changes}
+		\begin{enumerate}
+			\item In Section~\ref{sec:coda}, subsection \emph{Phase 4: CoD Verification and Capability Issuance}, we explicitly defined the admissible remaining-depth domain as $Depth_i\in\mathbb{N}_0$ in Eq.~\eqref{eq:depth_domain}.
+
+			\item In the same subsection, we added the child-issuance condition in Eq.~\eqref{eq:depth_issuance}, which permits downstream delegation only when $Depth_i>0$ and rejects issuance when $Depth_i=0$.
+
+			\item We revised the depth-decrement condition in Eq.~\eqref{eq:depth_decrement} so that $Depth_{i+1}=Depth_i-1$ applies only when the parent credential has positive remaining delegation depth.
+
+			\item Immediately following Eq.~\eqref{eq:depth_decrement}, we explicitly state that issuance from a credential with $Depth_i=0$ is rejected and that negative remaining-depth values are outside the admissible domain.
+
+			\item In Section~\ref{sec:coda}, subsection \emph{Security and Correctness Properties}, we revised the \emph{Bounded authority propagation} proposition to reference the domain, issuance, global-bound, and decrement conditions jointly.
+		\end{enumerate}
+	\end{changes}
+
+	Thank you for identifying this ambiguity. We agree that the original global depth bound and decrement rule, when considered alone, did not explicitly exclude negative remaining-depth values or prohibit child issuance after the delegation budget had been exhausted.
+
+	We therefore revised Section~\ref{sec:coda}, subsection \emph{Phase 4: CoD Verification and Capability Issuance}, to define the admissible remaining-depth domain explicitly as
+	\[
+	Depth_i\in\mathbb{N}_0,
+	\]
+	as shown in Eq.~\eqref{eq:depth_domain}.
+
+	We also added the explicit child-issuance condition in Eq.~\eqref{eq:depth_issuance}:
+	\[
+	IssueChild(d_i)=
+	\begin{cases}
+		1, & Depth_i>0,\\
+		0, & Depth_i=0.
+	\end{cases}
+	\]
+	Thus, a credential whose remaining delegation depth has reached zero cannot issue another delegation.
+
+	The decrement condition in Eq.~\eqref{eq:depth_decrement} was correspondingly revised to
+	\[
+	Depth_{i+1}=Depth_i-1,\qquad Depth_i>0,
+	\]
+	so the decrement is applied only to a parent credential that still has delegation capacity. Immediately following this equation, the manuscript now states explicitly that attempts to delegate from $Depth_i=0$ are rejected and that negative depth values are outside the admissible domain.
+
+	Finally, the \emph{Bounded authority propagation} proposition in Section~\ref{sec:coda}, subsection \emph{Security and Correctness Properties}, now references Eqs.~\eqref{eq:depth_domain}, \eqref{eq:depth_issuance}, \eqref{eq:bounded_depth}, and \eqref{eq:depth_decrement} jointly.  Together, these conditions ensure that remaining depth is nonnegative, decreases only after a permitted delegation, and reaches a terminal state at zero, where further delegation is prohibited.
+\end{revresponse}
+
+
+% ---------------------------------------------------------
+% Comment 4
+% ---------------------------------------------------------
+
+\begin{revcomment}
+	4- Equation (13) hashes the $d_i$ tuples, whereas Section IV-A defines those tuples without the delegation identifier $D_{id}$ used for revocation. Distinct credentials could therefore share the same represented tuple while having different revocation identities. Explain how the digest identifies the exact credential instances and their parent dependencies. Specify a canonical encoding that includes the identifiers or authenticated references required for unambiguous revocation.
+\end{revcomment}
+
+\begin{revresponse}[Addressed]
+	\PIC{ahmed}
+	\begin{changes}
+		\begin{enumerate}
+			\item In Section~\ref{sec:coda}, subsection \emph{Phase 3: Delegation Credential Issuance}, we revised the delegation credential to include the unique identifier $D_{id}$ and authenticated parent reference $parent_i$.
+
+			\item In the same subsection, we defined $\widehat{DC}_i$ as the deterministic canonical representation of all signed credential fields, including $D_{id}$ and $parent_i$, using a fixed field order and unambiguous serialization.
+
+			\item We specified that $parent_1=\bot$ and that each downstream credential contains the identifier of its immediate parent through the signed $parent_i$ field.
+
+			\item In subsection \emph{Phase 4: CoD Verification and Capability Issuance}, we replaced the digest over abstract delegation tuples with Eq.~\eqref{eq:cod_digest}, which hashes the canonical representations of the complete delegation credentials.
+
+			\item In subsection \emph{Phase 5: Revocation and Delegation Invalidation}, we clarified how $D_{id}$ identifies the revoked credential and how $h_{CoD}$ links issued capabilities to the exact originating chain.
+		\end{enumerate}
+	\end{changes}
+
+	Thank you for identifying this ambiguity. We agree that hashing only the abstract delegation tuples $d_i$ would not uniquely identify the credential instances used in the delegation chain, because two credentials could share the same delegator, delegatee, scope, and constraints while having different delegation identifiers and revocation states.
+
+	We therefore revised the delegation-credential representation so that each credential explicitly contains its unique identifier $D_{id}$ and an authenticated parent reference $parent_i$. We also defined
+	\[
+	\widehat{DC}_i=
+	\operatorname{Canon}
+	(D_{id},DID_{from},DID_{to},parent_i,\Sigma_i,\tau_i,\rho_i),
+	\]
+	as the deterministic canonical representation of all signed fields of $DC_i$, using a fixed field order and unambiguous serialization. The same canonical representation is used when computing the Chain-of-Delegation digest.
+
+	For the initial delegation, $parent_1=\bot$. For each downstream delegation, $parent_i$ identifies the immediately preceding delegation credential and is included in the signed credential representation.
+
+	The CoD digest is now computed as
+	\[
+	h_{CoD}
+	=
+	H\!\left(
+	\widehat{DC}_1\Vert
+	\widehat{DC}_2\Vert
+	\cdots\Vert
+	\widehat{DC}_n
+	\right).
+	\]
+	Because each $\widehat{DC}_i$ includes the credential's unique $D_{id}$ and authenticated $parent_i$ reference, the digest commits to the exact credential instances and their ordered dependency relationships. Replacing a credential, changing its identifier, or altering its parent reference therefore changes $h_{CoD}$.
+
+	We also clarified the revocation semantics. Because $D_{id}$ is included in the canonical representation $\widehat{DC}_i$, a revocation event identifies the exact credential instance within its delegation chain. The authenticated $parent_i$ references preserve the ordered dependency relationships among credentials, while $h_{CoD}$ identifies the exact chain from which an issued capability was derived. In the evaluated prototype, post-issuance invalidation is therefore applied at the chain level: capabilities associated with an affected $h_{CoD}$ are marked invalid.
+\end{revresponse}
+
+
+% ---------------------------------------------------------
+% Comment 5
+% ---------------------------------------------------------
+
+\begin{revcomment}
+	5- This paper introduces the DT agents and authorization components involved in cross-domain collaboration. However, their placement within the computing infrastructure remains insufficiently explained. Discussing how industrial DTs and these components could be deployed across edge and cloud platforms would clarify the practical setting and its communication requirements. Relevant studies, such as dynamic digital twin update by adaptive model splitting and reliable crowdsourcing under uncertain data distortions and dynamic human digital twin deployment at the edge for task execution: a two-timescale accuracy-aware online optimization, could strengthen this discussion.
+\end{revcomment}
+
+\begin{revresponse}[Addressed]
+	\PIC{ahmed}
+	\begin{changes}
+		\begin{enumerate}
+			\item We expanded the system model to explain how \coda components may be distributed across plant-edge, enterprise-edge, private-cloud, and vendor-side infrastructure.
+
+			\item We clarified that latency-sensitive components, including the TwinAgent, PEP, and protected-resource interfaces, are naturally located close to the plant edge, while DAMs, PDPs, credential and revocation services may execute at enterprise-edge or private-cloud locations.
+
+			\item We clarified that the accountability service is outside the online authorization decision path and may therefore be deployed independently from latency-sensitive components.
+
+			\item We expanded the Introduction with recent work on Digital Twin placement, updating, task execution, and resource allocation across end--edge--cloud environments.
+
+			\item In Section~\ref{sec:performance}, subsection \emph{Distributed Multi-Node Evaluation}, Table~\ref{tab:distributed_eval} reports authorization latency under controlled inter-domain delay and packet loss.
+		\end{enumerate}
+	\end{changes}
+
+	Thank you for this suggestion. We agree that the original manuscript described the logical authorization entities more clearly than their physical deployment within an industrial computing infrastructure.
+
+	We have therefore expanded the system model to describe how the \coda components may be distributed across edge and cloud platforms. In particular, latency-sensitive components such as the TwinAgent, Policy Enforcement Point, and interfaces to protected industrial resources are naturally deployed at or near the plant edge, where current asset state and operational context are available. Domain Authority Managers, Policy Decision Points, credential-management services, and revocation services may instead execute at enterprise-edge or private-cloud locations according to each organization's administrative architecture. External service agents may similarly execute at a vendor edge or cloud platform.
+
+	We also clarified that the accountability service is not part of the online authorization predicate. Because the accountability service is not part of the authorization predicate, it may be deployed independently from the latency-sensitive authorization components without affecting authorization correctness.
+
+	To provide additional application context, the Introduction now discusses recent Digital Twin research on placement, updating, task execution, offloading, and resource allocation across end--edge--cloud environments. We use this literature to motivate the need for delegated authorization when DT agents invoke services or execute tasks across infrastructure controlled by different organizations.
+
+	Finally, we extended the evaluation to a four-VM distributed deployment in which the plant, vendor, security, and gateway functions are separated and inter-domain delay and packet loss are controlled experimentally. This evaluation makes the communication implications of the proposed deployment model explicit and shows how network conditions affect cross-domain authorization latency.
+\end{revresponse}
+
+% ---------------------------------------------------------
+% Comment 6
+% ---------------------------------------------------------
+
+\begin{revcomment}
+	6- Figure 3 labels the accountability component as an ``IOTA Distributed Ledger,'' whereas Section IV-H specifies a local append-only service with simulated receipts and no external IOTA transaction. Although the implementation limitation is disclosed, the figure suggests a different realized architecture. The authors are suggested to revise the figure to distinguish implemented components from possible deployment choices.
+\end{revcomment}
+
+
+
+
+\begin{revresponse}[Addressed]
+	\PIC{ahmed}
+\begin{changes}
+	\begin{enumerate}
+		\item We revised Fig.~\ref{fig:fivephase} to replace the ``IOTA Distributed Ledger'' representation with a generic accountability and audit service consistent with the evaluated prototype.
+
+		\item We revised the Fig.~\ref{fig:fivephase} caption to state explicitly that accountability evidence is recorded by the prototype's local append-only service and that an external DLT is only an optional deployment choice.
+
+		\item In Section~\ref{sec:coda}, subsection \emph{Prototype Realization}, we state explicitly that no external IOTA node or distributed-ledger transaction is used in the measured implementation.
+	\end{enumerate}
+\end{changes}
+
+Thank you for identifying this inconsistency. We agree that the previous presentation of Fig.~\ref{fig:fivephase} could give the impression that the evaluated prototype used an operational IOTA distributed ledger, whereas the measured implementation uses a local append-only accountability service.
+
+We therefore revised Fig.~\ref{fig:fivephase} so that the accountability component is presented generically as an accountability and audit service. The revised caption explicitly states that accountability evidence is recorded by the prototype's local append-only service and that an external DLT is only an optional deployment choice.
+
+We also revised Section~\ref{sec:coda}, subsection \emph{Prototype Realization}, to state explicitly that SHA-256 commitments are recorded by the local accountability service and that no external IOTA node or distributed-ledger transaction is used in the measured implementation.
+
+These changes align the figure and implementation description and avoid implying that external IOTA transaction or confirmation latency is included in the reported measurements.
+\end{revresponse}

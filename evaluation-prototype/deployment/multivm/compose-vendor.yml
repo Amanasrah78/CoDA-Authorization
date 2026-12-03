@@ -1,0 +1,24 @@
+services:
+  vendor-b:
+    build: ../../domain_b_agent
+    container_name: vendor-b
+    ports:
+      - "8000:8000"
+    environment:
+      - DOMAIN_NAME=VendorB
+      - DOMAIN_ROLE=relying_domain
+      - DAM_DID=did:vendorB:DAMB
+      - AGENT_DID=did:vendorB:VendorAgent
+      - OPA_URL=http://10.10.30.10:8181/v1/data/authz/allow
+      - FACTORY_A_URL=http://10.10.10.10:8001
+      - FACTORY_A_VERIFY_URL=http://10.10.10.10:8001/verify-user
+      - FACTORY_A_DID_URL=http://10.10.10.10:8001/did
+      - LEDGER_URL=http://10.10.30.10:9000
+
+  client:
+    build: ../../client
+    container_name: cod-client
+    environment:
+      - VENDOR_B_URL=http://vendor-b:8000
+    depends_on:
+      - vendor-b

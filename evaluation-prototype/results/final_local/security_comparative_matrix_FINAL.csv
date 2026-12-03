@@ -1,0 +1,19 @@
+mechanism,test,expected,observed,passed,details
+CoDA,valid_chain,accept,accept,True,authorized
+CoDA,scope_amplification,reject,reject,True,Requested actions exceed parent delegated scope
+CoDA,parent_link_substitution,reject,reject,True,"{""valid"": false, ""reason"": ""Parent delegation reference mismatch"", ""expected_parent_delegation_id"": ""dc-bbd7e6c0-fa32-434a-bb41-595a141b13bf"", ""actual_parent_delegation_id"": ""dc-93f2a858-a406-4adb-82db-44dec8e8e5cf""}"
+CoDA,invalid_operational_context,reject,reject,True,Temperature constraint violated
+CoDA,revocation,reject_after_revocation,reject_after_revocation,True,Capability has been revoked
+UCAN-style,valid_chain,accept,accept,True,authorized
+UCAN-style,scope_amplification,reject,reject,True,Capability attenuation violation
+UCAN-style,parent_link_substitution,reject,reject,True,"{""valid"": false, ""reason"": ""Proof-chain linkage violation"", ""failed_index"": 1}"
+UCAN-style,invalid_operational_context,reject,reject,True,Temperature constraint violated
+UCAN-style,revocation,reject_after_revocation,reject_after_revocation,True,Invalid UCAN chain
+ZCAP-LD-style,valid_chain,accept,accept,True,authorized
+ZCAP-LD-style,scope_amplification,reject,reject,True,Capability attenuation violation
+ZCAP-LD-style,parent_link_substitution,reject,reject,True,"{""valid"": false, ""reason"": ""parentCapability linkage violation"", ""failed_index"": 1}"
+ZCAP-LD-style,invalid_operational_context,reject,reject,True,Temperature constraint violated
+ZCAP-LD-style,revocation,reject_after_revocation,reject_after_revocation,True,Invalid ZCAP chain
+CoDA,expired_delegation,reject,reject,True,Invalid Chain of Delegation
+UCAN-style,expired_delegation,reject,reject,True,Invalid UCAN chain
+ZCAP-LD-style,expired_delegation,reject,reject,True,Invalid ZCAP chain

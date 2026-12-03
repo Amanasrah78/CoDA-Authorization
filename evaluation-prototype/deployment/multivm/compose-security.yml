@@ -1,0 +1,24 @@
+services:
+  ledger-service:
+    build: ../../ledger_service
+    container_name: ledger-service
+    ports:
+      - "9000:9000"
+    volumes:
+      - ledger_data:/data
+
+  opa:
+    image: openpolicyagent/opa:latest
+    container_name: opa
+    command:
+      - "run"
+      - "--server"
+      - "--addr=0.0.0.0:8181"
+      - "/policies/policy.rego"
+    volumes:
+      - ../../opa:/policies
+    ports:
+      - "8181:8181"
+
+volumes:
+  ledger_data:
