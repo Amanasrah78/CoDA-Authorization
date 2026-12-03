@@ -41,35 +41,57 @@ SECRET_KEY = ("domain-b-permit-secret-key-32-bytes-minimum")
 FACTORY_A_DID_URL = os.getenv("FACTORY_A_DID_URL", "http://factory-a:8000/did")
 
 pipeline_cod_validation_ms = []
+pipeline_opa_policy_ms = []
 pipeline_capability_realization_ms = []
 pipeline_ledger_anchoring_ms = []
 pipeline_total_authorization_ms = []
+
+def now_ms():
+    return time.perf_counter() * 1000
 
 def summarize_latency_ms(values):
     if not values:
         return {
             "mean": 0.0,
+            "median": 0.0,
             "std": 0.0,
             "min": 0.0,
             "max": 0.0,
+            "p95": 0.0,
+            "p99": 0.0,
             "ci95": 0.0,
         }
 
     mean = statistics.mean(values)
+    median = statistics.median(values)
     std = statistics.stdev(values) if len(values) > 1 else 0.0
     ci95 = 1.96 * std / sqrt(len(values)) if len(values) > 1 else 0.0
 
+    ordered = sorted(values)
+
+    def percentile(p):
+        if len(ordered) == 1:
+            return ordered[0]
+
+        k = (len(ordered) - 1) * p
+        f = int(k)
+        c = min(f + 1, len(ordered) - 1)
+
+        if f == c:
+            return ordered[f]
+
+        return ordered[f] + (ordered[c] - ordered[f]) * (k - f)
+
     return {
         "mean": round(mean, 3),
+        "median": round(median, 3),
         "std": round(std, 3),
         "min": round(min(values), 3),
         "max": round(max(values), 3),
+        "p95": round(percentile(0.95), 3),
+        "p99": round(percentile(0.99), 3),
         "ci95": round(ci95, 3),
     }
-
-def now_ms():
-    return time.perf_counter() * 1000
-
 
 def canonical_json(data):
     return json.dumps(data, sort_keys=True, separators=(",", ":")).encode()
@@ -862,6 +884,69 @@ def issue_capability_from_cod(request: dict):
             }
         }
 
+    # ------------------------------------------------------
+    # Persistent delegation-revocation check
+    # ------------------------------------------------------
+    delegation_ids = [
+        step.get("delegation_id")
+        for step in cod_result.get("validated_steps", [])
+        if step.get("delegation_id")
+    ]
+
+    delegation_status_start = now_ms()
+
+    try:
+        delegation_status = requests.post(
+            f"{LEDGER_URL}/delegation-status",
+            json={"delegation_ids": delegation_ids},
+            timeout=5
+        ).json()
+
+    except Exception as e:
+        return {
+            "issued": False,
+            "reason": "Delegation revocation status check failed",
+            "details": str(e),
+            "timing_ms": {
+                "cod_validation": round(
+                    cod_validation_time_ms, 3
+                ),
+                "total": round(
+                    now_ms() - total_start, 3
+                )
+            }
+        }
+
+    delegation_status_time_ms = (
+        now_ms() - delegation_status_start
+    )
+
+    if delegation_status.get("revoked", False):
+        return {
+            "issued": False,
+            "reason":
+                "Chain of Delegation contains revoked delegation",
+            "revoked_delegation_ids":
+                delegation_status.get(
+                    "revoked_delegation_ids", []
+                ),
+            "revocation_records":
+                delegation_status.get(
+                    "revocation_records", {}
+                ),
+            "timing_ms": {
+                "cod_validation": round(
+                    cod_validation_time_ms, 3
+                ),
+                "revocation_status": round(
+                    delegation_status_time_ms, 3
+                ),
+                "total": round(
+                    now_ms() - total_start, 3
+                )
+            }
+        }
+
     context_start = now_ms()
 
     context_ok, context_reason = context_satisfies(context)
@@ -876,6 +961,53 @@ def issue_capability_from_cod(request: dict):
             "timing_ms": {
                 "cod_validation": round(cod_validation_time_ms, 3),
                 "context_evaluation": round(context_time_ms, 3),
+                "total": round(now_ms() - total_start, 3)
+            }
+        }
+    opa_start = now_ms()
+
+    opa_input = {
+        "input": {
+            "cod_valid": True,
+            "delegation_valid": True,
+            "subject": request.get("subject"),
+            "resource": resource,
+            "action": action,
+            "context": context
+        }
+    }
+
+    try:
+        opa_response = requests.post(
+            OPA_URL,
+            json=opa_input,
+            timeout=5
+        ).json()
+
+        opa_allowed = opa_response.get("result", False)
+
+    except Exception as e:
+        return {
+            "issued": False,
+            "reason": "Relying-domain policy evaluation failed",
+            "details": str(e),
+            "timing_ms": {
+                "cod_validation": round(cod_validation_time_ms, 3),
+                "context_evaluation": round(context_time_ms, 3),
+                "total": round(now_ms() - total_start, 3)
+            }
+        }
+
+    opa_time_ms = now_ms() - opa_start
+
+    if not opa_allowed:
+        return {
+            "issued": False,
+            "reason": "Relying-domain policy denied request",
+            "timing_ms": {
+                "cod_validation": round(cod_validation_time_ms, 3),
+                "context_evaluation": round(context_time_ms, 3),
+                "opa_policy": round(opa_time_ms, 3),
                 "total": round(now_ms() - total_start, 3)
             }
         }
@@ -946,6 +1078,7 @@ def issue_capability_from_cod(request: dict):
         "scope_eff": effective_scope,
         "context": context,
         "cod_hash": cod_hash,
+        "delegation_ids": delegation_ids,
         "nonce": str(uuid.uuid4()),
         "iat": now,
         "exp": expires_at
@@ -971,7 +1104,8 @@ def issue_capability_from_cod(request: dict):
             "permit_hash": capability_hash,
             "issuer": DAM_DID,
             "type": "CapabilityPermit",
-            "cod_hash": cod_hash
+            "cod_hash": cod_hash,
+            "delegation_ids": delegation_ids
         },
         timeout=5
     ).json()
@@ -980,6 +1114,7 @@ def issue_capability_from_cod(request: dict):
     total_time_ms = now_ms() - total_start
 
     pipeline_cod_validation_ms.append(cod_validation_time_ms)
+    pipeline_opa_policy_ms.append(opa_time_ms)
     pipeline_capability_realization_ms.append(capability_realization_time_ms)
     pipeline_ledger_anchoring_ms.append(ledger_anchoring_time_ms)
     pipeline_total_authorization_ms.append(total_time_ms)
@@ -993,6 +1128,7 @@ def issue_capability_from_cod(request: dict):
         "timing_ms": {
             "cod_validation": round(cod_validation_time_ms, 3),
             "context_evaluation": round(context_time_ms, 3),
+            "opa_policy": round(opa_time_ms, 3),
             "capability_realization": round(capability_realization_time_ms, 3),
             "ledger_anchoring": round(ledger_anchoring_time_ms, 3),
             "total": round(total_time_ms, 3)
@@ -1003,14 +1139,26 @@ def issue_capability_from_cod(request: dict):
 def pipeline_stats():
     return {
         "cod_validation": summarize_latency_ms(pipeline_cod_validation_ms),
-        "capability_realization": summarize_latency_ms(pipeline_capability_realization_ms),
-        "ledger_anchoring": summarize_latency_ms(pipeline_ledger_anchoring_ms),
-        "total_authorization_realization": summarize_latency_ms(pipeline_total_authorization_ms),
+        "opa_policy": summarize_latency_ms(pipeline_opa_policy_ms),
+        "capability_realization": summarize_latency_ms(
+            pipeline_capability_realization_ms
+        ),
+        "ledger_anchoring": summarize_latency_ms(
+            pipeline_ledger_anchoring_ms
+        ),
+        "total_authorization_realization": summarize_latency_ms(
+            pipeline_total_authorization_ms
+        ),
         "samples": {
             "cod_validation": len(pipeline_cod_validation_ms),
-            "capability_realization": len(pipeline_capability_realization_ms),
+            "opa_policy": len(pipeline_opa_policy_ms),
+            "capability_realization": len(
+                pipeline_capability_realization_ms
+            ),
             "ledger_anchoring": len(pipeline_ledger_anchoring_ms),
-            "total_authorization_realization": len(pipeline_total_authorization_ms),
+            "total_authorization_realization": len(
+                pipeline_total_authorization_ms
+            ),
         }
     }
 
@@ -1139,8 +1287,9 @@ def revoke_delegation(request: dict):
         }
 
     ledger_response = requests.post(
-        f"{LEDGER_URL}/revoke-by-cod-hash",
+        f"{LEDGER_URL}/revoke-by-delegation-id",
         json={
+            "delegation_id": delegation_id,
             "cod_hash": cod_hash,
             "reason": reason
         },

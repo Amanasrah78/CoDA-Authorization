@@ -43,6 +43,12 @@ texput.log
 results/
 *.csv
 
+# Curated, non-sensitive distributed-evaluation archive
+!evaluation-prototype/evaluation/results/
+!evaluation-prototype/evaluation/results/unique_coda/
+!evaluation-prototype/evaluation/results/unique_coda/*.csv
+!evaluation-prototype/evaluation/results/unique_coda/*.json
+
 # Evaluation runtime state and generated credentials
 evaluation-prototype/payloads/
 evaluation-prototype/dc.json

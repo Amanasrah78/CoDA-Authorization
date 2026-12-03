@@ -20,3 +20,25 @@ allow if {
     "credential" in input.strategy.required_evidence
     "attestation" in input.strategy.required_evidence
 }
+
+allow if {
+    input.cod_valid == true
+    input.subject == "did:vendorB:VendorAgent"
+    input.resource == "vendorB/diagnostics/compressor_7"
+    input.action == "read-status"
+    input.context.asset == "compressor_7"
+    input.context.state == "maintenance"
+    input.context.temperature < 85
+    input.context.productionMode != "critical"
+}
+
+allow if {
+    input.delegation_valid == true
+    input.subject == "did:vendorB:VendorAgent"
+    input.resource == "vendorB/diagnostics/compressor_7"
+    input.action == "diagnose"
+    input.context.asset == "compressor_7"
+    input.context.state == "maintenance"
+    input.context.temperature < 85
+    input.context.productionMode != "critical"
+}

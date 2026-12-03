@@ -64,6 +64,7 @@ def domain_info():
         "agent_did": AGENT_DID
     }
 
+
 known_users = {
     "alice": {
         "domain": "domain-a",
@@ -391,6 +392,99 @@ def issue_next_hop_delegation(request: dict):
 
     return {
         "issued": True,
+        "delegation_credential": delegation,
+        "proof": {
+            "type": "DataIntegrityProof",
+            "cryptosuite": "Ed25519",
+            "verificationMethod":
+                DAM_DID + "#key-1",
+            "signature_b64":
+                base64.b64encode(signature).decode()
+        }
+    }
+
+
+
+# ---------------------------------------------------------------------------
+# TEST ONLY: adversarial over-depth credential generation for unique_coda
+# ---------------------------------------------------------------------------
+
+@app.post("/issue-test-overdepth-delegation")
+def issue_test_overdepth_delegation(request: dict):
+    """
+    Experiment-only endpoint.
+
+    Produces a correctly signed and parent-linked delegation credential
+    while deliberately bypassing the normal remaining-depth issuance check.
+    Used to verify that the relying-domain CoD validator independently
+    rejects over-depth chains.
+    """
+    now = int(time.time())
+
+    parent_dc = request.get(
+        "parent_delegation_credential",
+        {}
+    )
+
+    if not parent_dc:
+        return {
+            "issued": False,
+            "reason": "parent_delegation_credential is required"
+        }
+
+    parent_constraints = parent_dc.get(
+        "constraints",
+        {}
+    )
+
+    # Preserve the parent's scope exactly. The attack changes no authority.
+    scope = parent_dc.get("scope", {})
+
+    valid_until = min(
+        now + request.get("ttl", 3600),
+        parent_constraints.get("valid_until", now)
+    )
+
+    delegation = {
+        "type": ["DelegationCredential"],
+        "delegation_id": "dc-" + str(uuid.uuid4()),
+        "issuer": parent_dc.get("to"),
+        "from": parent_dc.get("to"),
+        "to": request.get(
+            "delegatee_did",
+            "did:vendorB:VendorAgent"
+        ),
+        "scope": scope,
+        "constraints": {
+            "valid_from": now,
+            "valid_until": valid_until,
+
+            # Deliberately do NOT decrement below zero.
+            # This keeps the individual credential structurally valid
+            # while making the COMPLETE chain exceed the root depth bound.
+            "max_depth": request.get(
+                "forced_max_depth",
+                0
+            ),
+
+            "context": parent_constraints.get(
+                "context",
+                "maintenance"
+            )
+        },
+        "status": "active",
+        "parent_delegation_id":
+            parent_dc.get("delegation_id"),
+        "iat": now
+    }
+
+    signature = private_key.sign(
+        canonical_json(delegation)
+    )
+
+    return {
+        "issued": True,
+        "test_only": True,
         "delegation_credential": delegation,
         "proof": {
             "type": "DataIntegrityProof",

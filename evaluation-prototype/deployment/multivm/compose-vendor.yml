@@ -9,11 +9,11 @@ services:
       - DOMAIN_ROLE=relying_domain
       - DAM_DID=did:vendorB:DAMB
       - AGENT_DID=did:vendorB:VendorAgent
-      - OPA_URL=http://10.10.30.10:8181/v1/data/authz/allow
-      - FACTORY_A_URL=http://10.10.10.10:8001
-      - FACTORY_A_VERIFY_URL=http://10.10.10.10:8001/verify-user
-      - FACTORY_A_DID_URL=http://10.10.10.10:8001/did
-      - LEDGER_URL=http://10.10.30.10:9000
+      - OPA_URL=http://${SECURITY_IP:-10.10.30.10}:8181/v1/data/authz/allow
+      - FACTORY_A_URL=http://${PLANT_IP:-10.10.10.10}:8001
+      - FACTORY_A_VERIFY_URL=http://${PLANT_IP:-10.10.10.10}:8001/verify-user
+      - FACTORY_A_DID_URL=http://${PLANT_IP:-10.10.10.10}:8001/did
+      - LEDGER_URL=http://${SECURITY_IP:-10.10.30.10}:9000
 
   client:
     build: ../../client
@@ -22,3 +22,21 @@ services:
       - VENDOR_B_URL=http://vendor-b:8000
     depends_on:
       - vendor-b
+
+  ucan-baseline:
+    build: ../../baselines/ucan
+    container_name: ucan-baseline
+    ports:
+      - "8200:8200"
+    environment:
+      - OPA_URL=http://${SECURITY_IP:-10.10.30.10}:8181/v1/data/authz/allow
+      - LEDGER_URL=http://${SECURITY_IP:-10.10.30.10}:9000
+
+  zcap-baseline:
+    build: ../../baselines/zcap
+    container_name: zcap-baseline
+    ports:
+      - "8300:8300"
+    environment:
+      - OPA_URL=http://${SECURITY_IP:-10.10.30.10}:8181/v1/data/authz/allow
+      - LEDGER_URL=http://${SECURITY_IP:-10.10.30.10}:9000
