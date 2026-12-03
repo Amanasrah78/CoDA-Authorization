@@ -39,6 +39,9 @@ dist/
 *.xdv
 texput.log
 
+# Local manuscript and submission package
+/paper/
+
 # Experiment output
 results/
 *.csv

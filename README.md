@@ -6,11 +6,12 @@ CoDA provides bounded delegated authorization for cross-domain Industrial Digita
 
 ## Research Artifact Status
 
-> **Important:** The original prototype source used to produce the manuscript's reported measurements was not available when this repository was assembled.
->
-> This repository is therefore a **reconstructed reference implementation derived from the manuscript specification**. It implements the CoDA authorization rules and provides executable functional and performance experiments, but it must not be represented as the byte-for-byte implementation that produced the manuscript's original latency measurements.
+This repository contains two complementary research artifacts:
 
-Benchmark scripts in this repository generate **fresh measurements on the machine where they are executed**. No manuscript latency values are hard-coded into the implementation.
+- `src/`, `tests/`, and `experiments/` provide a **reconstructed reference implementation derived from the manuscript specification**. The original prototype source used for the manuscript's historical measurements was not available when this implementation was assembled. Its benchmark scripts generate fresh measurements on the machine where they are executed and must not be represented as reproducing those historical measurements.
+- `evaluation-prototype/` preserves the evaluation snapshot used for the final manuscript revision. It includes the Docker Compose deployment, controlled flat, UCAN-style, and ZCAP-LD-style baselines, behavioral and scalability benchmarks, four-VM deployment templates, and retained non-sensitive results.
+
+The UCAN-style and ZCAP-LD-style services are controlled implementations of the delegation properties evaluated in the revision. They are not official UCAN or ZCAP-LD software distributions. No manuscript latency values are hard-coded into either artifact.
 
 ## CoDA Authorization Model
 
@@ -129,7 +130,16 @@ results/
 tests/
     Core, authorization, REST, OPA, and integration tests
 
+evaluation-prototype/
+    Dockerized final-revision evaluation snapshot
+    Controlled flat, UCAN-style, and ZCAP-LD-style baselines
+    Local and distributed benchmark drivers
+    Four-VM deployment and network-profile scripts
+    Retained non-sensitive final-revision results
+
 docker-compose.yml     Local OPA deployment
+CITATION.cff           Software citation metadata
+SECURITY.md            Security policy and reporting guidance
 ```
 
 ## Requirements
@@ -241,6 +251,28 @@ Run the live OPA integration tests:
 RUN_OPA_INTEGRATION=1 \
 python -m pytest tests/test_opa_integration.py -v
 ```
+
+## Final-Revision Evaluation Prototype
+
+The separate `evaluation-prototype/` directory contains the deployment and
+benchmark artifacts used for the final manuscript revision. For a local
+deployment, run:
+
+```bash
+cd evaluation-prototype
+docker compose up -d --build
+python3 benchmark_compare.py
+```
+
+The comparative benchmark covers CoDA and the controlled flat, UCAN-style,
+and ZCAP-LD-style baselines. Additional drivers evaluate delegation depth,
+security behavior, revocation, and distributed execution.
+
+For the evaluated Plant, Vendor, Security, and Gateway VM deployment, follow
+`evaluation-prototype/README.md` and
+`evaluation-prototype/deployment/multivm/GATEWAY.md`. Runtime keys, generated
+payloads, local environment files, and machine-specific addresses are
+intentionally excluded from version control.
 
 ## Performance Experiments
 
@@ -389,6 +421,16 @@ Install the benchmark dependency:
 
 ```bash
 python -m pip install -e ".[test,benchmark]"
+```
+
+With OPA running through the root `docker-compose.yml`, run:
+
+```bash
+python experiments/concurrent_authorization.py \
+  --levels 1 5 10 25 50 100 \
+  --trials 5 \
+  --output results/concurrent_authorization.csv \
+  --trials-output results/concurrent_authorization_trials.csv
 ```
 
 ## Ledger Note
